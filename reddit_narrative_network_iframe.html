@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MU5735全球空难叙事网络</title>
+<style>
+:root {
+  --bg: #1a242d;
+  --red: #de2910;
+  --blue: #1c3d5a;
+  --line: #334155;
+  --white: #ffffff;
+  --muted: #cbd5e1;
+  --sub: #94a3b8;
+  --sub2: #7ba4c0;
+  --panel: rgba(30, 41, 59, 0.85);
+  --intro: rgba(36, 50, 63, 0.85);
+  --critical-bg: #7f1d1d;
+  --critical-text: #fca5a5;
+  --critical-border: #b91c1c;
+  --high-bg: #7c2d12;
+  --high-text: #fed7aa;
+  --high-border: #c2410c;
+  --medium-bg: #1e3a8a;
+  --medium-text: #bfdbfe;
+  --medium-border: #1d4ed8;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin:0; padding:0; background:var(--bg); color:var(--muted);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+}
+.wrap {
+  width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px 22px;
+}
+.header {
+  border: 1px solid rgba(148,163,184,.18);
+  background: linear-gradient(135deg, rgba(10, 17, 40, 0.95) 0%, rgba(28, 61, 90, 0.95) 100%);
+  border-radius: 22px;
+  padding: 24px 28px;
+  position: relative;
+  overflow: hidden;
+}
+.header::after {
+  content:""; position:absolute; right:-80px; top:-100px; width:260px; height:260px;
+  background: radial-gradient(circle, rgba(222,41,16,.25), rgba(222,41,16,0) 65%);
+}
+.kicker {
+  color: var(--sub2); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
+}
+h1 { margin: 10px 0 8px; color:var(--white); font-size: clamp(22px, 3.2vw, 38px); line-height:1.18; }
+.desc { margin:0; max-width: 900px; color: var(--muted); font-size: 15px; line-height:1.75; }
+.grid { display:grid; gap:16px; }
+.metrics { grid-template-columns: repeat(4, minmax(0,1fr)); margin:18px 0; }
+.metric {
+  background: var(--intro); border:1px solid rgba(148,163,184,.16); border-radius:18px; padding:15px 16px;
+}
+.metric .label { color:var(--sub); font-size:12px; }
+.metric .value { color:var(--white); font-size:26px; font-weight:800; margin-top:6px; }
+.metric .note { color:var(--sub); font-size:12px; margin-top:6px; line-height:1.4; }
+.panel {
+  background: var(--panel); border:1px solid rgba(148,163,184,.17); border-radius:22px; padding:22px; margin-top:18px;
+}
+.panel-title { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+.panel-title h2 { margin:0; color:var(--white); font-size: 20px; }
+.tag {
+  display:inline-flex; align-items:center; gap:6px; border:1px solid var(--high-border); background:var(--high-bg); color:var(--high-text);
+  border-radius: 999px; padding:6px 10px; font-size:12px; font-weight:700;
+}
+.controls { display:flex; gap:8px; flex-wrap:wrap; }
+button {
+  appearance:none; border:1px solid rgba(148,163,184,.22); background:rgba(15,23,42,.55); color:var(--muted);
+  border-radius:999px; padding:8px 12px; cursor:pointer; font-weight:700; font-size:12px;
+}
+button.active { background:var(--red); border-color:var(--red); color:var(--white); }
+svg { width:100%; height:auto; display:block; overflow:visible; }
+.axis, .caption { fill:var(--sub); font-size:12px; }
+.chart-label { fill:var(--white); font-size:13px; font-weight:700; }
+.value-label { fill:var(--muted); font-size:12px; }
+.tooltip {
+  position: fixed; z-index: 30; pointer-events:none; opacity:0; transform:translate(-50%, -120%);
+  background: rgba(10,17,40,.96); color:var(--white); border:1px solid rgba(148,163,184,.3);
+  border-radius: 12px; padding:10px 12px; min-width:180px; box-shadow:0 18px 50px rgba(0,0,0,.35);
+  font-size:12px; line-height:1.55;
+}
+.callout {
+  margin-top:16px; border-left:4px solid var(--red); background:rgba(222,41,16,.09);
+  border-radius:16px; padding:14px 16px; color:var(--muted); line-height:1.75; font-size:14px;
+}
+.footer { color:var(--sub); font-size:12px; margin-top:14px; border-top:1px solid rgba(148,163,184,.14); padding-top:12px; }
+@media (max-width: 760px) {
+  .wrap { padding: 16px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .metric .value { font-size:22px; }
+}
+
+.node { cursor:pointer; transition: opacity .25s ease; }
+.link { stroke:rgba(148,163,184,.35); stroke-width:1.2; }
+.node circle { stroke:rgba(255,255,255,.18); stroke-width:1; }
+.node text { fill:var(--muted); font-size:12px; pointer-events:none; }
+.node.center text { fill:var(--white); font-size:18px; font-weight:900; }
+.node.category text { fill:var(--white); font-weight:800; }
+.dim { opacity:.18; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="panel">
+    <div class="panel-title no-title"><div class="controls">
+        <button class="active" data-filter="all">全部</button>
+        <button data-filter="技术解释">技术解释</button>
+        <button data-filter="历史比较">历史比较</button>
+        <button data-filter="治理透明">治理透明</button>
+        <button data-filter="阴谋不信任">阴谋不信任</button>
+      </div>
+    </div>
+    <svg id="network" viewBox="0 0 1080 620" role="img" aria-label="MU5735叙事关键词网络图"></svg>
+</section>
+</div>
+<div class="tooltip" id="tooltip"></div>
+<script>
+const network = {"nodes": [{"id": "MU5735", "label": "MU5735", "type": "center", "value": 11}, {"id": "技术解释", "label": "技术解释", "type": "category", "value": 4224, "color": "#7ba4c0"}, {"id": "pilot", "label": "pilot", "type": "term", "category": "技术解释", "value": 2520, "color": "#7ba4c0"}, {"id": "engine", "label": "engine", "type": "term", "category": "技术解释", "value": 923, "color": "#7ba4c0"}, {"id": "cockpit", "label": "cockpit", "type": "term", "category": "技术解释", "value": 410, "color": "#7ba4c0"}, {"id": "CVR", "label": "CVR", "type": "term", "category": "技术解释", "value": 59, "color": "#7ba4c0"}, {"id": "black box", "label": "black box", "type": "term", "category": "技术解释", "value": 56, "color": "#7ba4c0"}, {"id": "FDR", "label": "FDR", "type": "term", "category": "技术解释", "value": 36, "color": "#7ba4c0"}, {"id": "fuel switch", "label": "fuel switch", "type": "term", "category": "技术解释", "value": 6, "color": "#7ba4c0"}, {"id": "dive", "label": "dive", "type": "term", "category": "技术解释", "value": 70, "color": "#7ba4c0"}, {"id": "历史比较", "label": "历史比较", "type": "category", "value": 387, "color": "#1d4ed8"}, {"id": "Air India", "label": "Air India", "type": "term", "category": "历史比较", "value": 89, "color": "#1d4ed8"}, {"id": "MH370", "label": "MH370", "type": "term", "category": "历史比较", "value": 84, "color": "#1d4ed8"}, {"id": "pilot suicide", "label": "pilot suicide", "type": "term", "category": "历史比较", "value": 144, "color": "#1d4ed8"}, {"id": "Ethiopian/Lion Air", "label": "Ethiopian/Lion Air", "type": "term", "category": "历史比较", "value": 60, "color": "#1d4ed8"}, {"id": "EgyptAir", "label": "EgyptAir", "type": "term", "category": "历史比较", "value": 8, "color": "#1d4ed8"}, {"id": "SilkAir", "label": "SilkAir", "type": "term", "category": "历史比较", "value": 1, "color": "#1d4ed8"}, {"id": "Germanwings", "label": "Germanwings", "type": "term", "category": "历史比较", "value": 1, "color": "#1d4ed8"}, {"id": "治理透明", "label": "治理透明", "type": "category", "value": 4255, "color": "#fed7aa"}, {"id": "investigation", "label": "investigation", "type": "term", "category": "治理透明", "value": 326, "color": "#fed7aa"}, {"id": "NTSB", "label": "NTSB", "type": "term", "category": "治理透明", "value": 182, "color": "#fed7aa"}, {"id": "final report", "label": "final report", "type": "term", "category": "治理透明", "value": 19, "color": "#fed7aa"}, {"id": "FOIA", "label": "FOIA", "type": "term", "category": "治理透明", "value": 4, "color": "#fed7aa"}, {"id": "transparency", "label": "transparency", "type": "term", "category": "治理透明", "value": 44, "color": "#fed7aa"}, {"id": "official", "label": "official", "type": "term", "category": "治理透明", "value": 477, "color": "#fed7aa"}, {"id": "release/disclose", "label": "release/disclose", "type": "term", "category": "治理透明", "value": 1681, "color": "#fed7aa"}, {"id": "阴谋不信任", "label": "阴谋不信任", "type": "category", "value": 4529, "color": "#de2910"}, {"id": "conspiracy", "label": "conspiracy", "type": "term", "category": "阴谋不信任", "value": 2519, "color": "#de2910"}, {"id": "hidden/secret", "label": "hidden/secret", "type": "term", "category": "阴谋不信任", "value": 642, "color": "#de2910"}, {"id": "truth", "label": "truth", "type": "term", "category": "阴谋不信任", "value": 468, "color": "#de2910"}, {"id": "fake/hoax", "label": "fake/hoax", "type": "term", "category": "阴谋不信任", "value": 360, "color": "#de2910"}, {"id": "cover-up", "label": "cover-up", "type": "term", "category": "阴谋不信任", "value": 77, "color": "#de2910"}, {"id": "censorship", "label": "censorship", "type": "term", "category": "阴谋不信任", "value": 67, "color": "#de2910"}, {"id": "leak", "label": "leak", "type": "term", "category": "阴谋不信任", "value": 182, "color": "#de2910"}], "links": [{"source": "MU5735", "target": "技术解释", "value": 4224}, {"source": "技术解释", "target": "pilot", "value": 2520}, {"source": "技术解释", "target": "engine", "value": 923}, {"source": "技术解释", "target": "cockpit", "value": 410}, {"source": "技术解释", "target": "CVR", "value": 59}, {"source": "技术解释", "target": "black box", "value": 56}, {"source": "技术解释", "target": "FDR", "value": 36}, {"source": "技术解释", "target": "fuel switch", "value": 6}, {"source": "技术解释", "target": "dive", "value": 70}, {"source": "MU5735", "target": "历史比较", "value": 387}, {"source": "历史比较", "target": "Air India", "value": 89}, {"source": "历史比较", "target": "MH370", "value": 84}, {"source": "历史比较", "target": "pilot suicide", "value": 144}, {"source": "历史比较", "target": "Ethiopian/Lion Air", "value": 60}, {"source": "历史比较", "target": "EgyptAir", "value": 8}, {"source": "历史比较", "target": "SilkAir", "value": 1}, {"source": "历史比较", "target": "Germanwings", "value": 1}, {"source": "MU5735", "target": "治理透明", "value": 4255}, {"source": "治理透明", "target": "investigation", "value": 326}, {"source": "治理透明", "target": "NTSB", "value": 182}, {"source": "治理透明", "target": "final report", "value": 19}, {"source": "治理透明", "target": "FOIA", "value": 4}, {"source": "治理透明", "target": "transparency", "value": 44}, {"source": "治理透明", "target": "official", "value": 477}, {"source": "治理透明", "target": "release/disclose", "value": 1681}, {"source": "MU5735", "target": "阴谋不信任", "value": 4529}, {"source": "阴谋不信任", "target": "conspiracy", "value": 2519}, {"source": "阴谋不信任", "target": "hidden/secret", "value": 642}, {"source": "阴谋不信任", "target": "truth", "value": 468}, {"source": "阴谋不信任", "target": "fake/hoax", "value": 360}, {"source": "阴谋不信任", "target": "cover-up", "value": 77}, {"source": "阴谋不信任", "target": "censorship", "value": 67}, {"source": "阴谋不信任", "target": "leak", "value": 182}]};
+const svg = document.getElementById('network');
+const tooltip = document.getElementById('tooltip');
+const W=1080,H=620,cx=540,cy=310;
+const catAngles={"技术解释":-0.9,"历史比较":-2.45,"治理透明":0.8,"阴谋不信任":2.25};
+const catRadius=170, termRadius=270;
+const positions={"MU5735":[cx,cy]};
+const cats=Object.keys(catAngles);
+cats.forEach(cat=> {
+  positions[cat]=[cx+Math.cos(catAngles[cat])*catRadius, cy+Math.sin(catAngles[cat])*catRadius];
+  const terms=network.nodes.filter(n=>n.type==='term' && n.category===cat);
+  terms.forEach((n,i)=> {
+    const spread=1.15;
+    const a=catAngles[cat] + (i-(terms.length-1)/2)*spread/Math.max(terms.length-1,1);
+    const r=termRadius + (i%2)*24;
+    positions[n.id]=[cx+Math.cos(a)*r, cy+Math.sin(a)*r];
+  });
+});
+function radius(n) {
+  if(n.type==='center') return 44;
+  if(n.type==='category') return 25 + Math.min(24, Math.sqrt(n.value)/5);
+  return 8 + Math.min(18, Math.sqrt(n.value)*0.65);
+}
+function render(filter='all') {
+  svg.innerHTML='';
+  [catRadius, termRadius].forEach((r,i)=> {
+    const circ=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circ.setAttribute('cx',cx); circ.setAttribute('cy',cy); circ.setAttribute('r',r);
+    circ.setAttribute('fill','none'); circ.setAttribute('stroke','rgba(148,163,184,.12)');
+    circ.setAttribute('stroke-dasharray', i===0?'6 8':'2 8');
+    svg.appendChild(circ);
+  });
+  network.links.forEach(l=> {
+    const s=positions[l.source], t=positions[l.target];
+    if(!s || !t) return;
+    const targetNode=network.nodes.find(n=>n.id===l.target);
+    const sourceNode=network.nodes.find(n=>n.id===l.source);
+    const cat=targetNode?.category || targetNode?.id || sourceNode?.category || sourceNode?.id;
+    const active = filter==='all' || cat===filter || l.source===filter || l.target===filter;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',s[0]); line.setAttribute('y1',s[1]); line.setAttribute('x2',t[0]); line.setAttribute('y2',t[1]);
+    line.setAttribute('class','link'+(active?'':' dim'));
+    svg.appendChild(line);
+  });
+  network.nodes.forEach(n=> {
+    const p=positions[n.id]; if(!p) return;
+    const active = filter==='all' || n.type==='center' || n.id===filter || n.category===filter;
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class',`node ${n.type}${active?'':' dim'}`);
+    const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',p[0]); circle.setAttribute('cy',p[1]); circle.setAttribute('r',radius(n));
+    circle.setAttribute('fill', n.type==='center' ? '#de2910' : (n.color || '#7ba4c0'));
+    circle.setAttribute('opacity', n.type==='term' ? .72 : .92);
+    g.appendChild(circle);
+    const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',p[0]); text.setAttribute('y',p[1]+radius(n)+18);
+    text.setAttribute('text-anchor','middle');
+    text.textContent=n.label;
+    g.appendChild(text);
+    g.addEventListener('mousemove', ev=> {
+      tooltip.style.opacity=1; tooltip.style.left=ev.clientX+'px'; tooltip.style.top=ev.clientY+'px';
+      tooltip.innerHTML=`<strong>${n.label}</strong><br>类型：${n.type==='center'?'中心事件':n.type==='category'?'解释框架':'关键词'}<br>词频/强度：${new Intl.NumberFormat('zh-CN').format(n.value)}${n.category?'<br>所属框架：'+n.category:''}`;
+    });
+    g.addEventListener('mouseleave', ()=>tooltip.style.opacity=0);
+    svg.appendChild(g);
+  });
+}
+document.querySelectorAll('button[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('button[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.filter);
+  });
+});
+render('all');
+</script>
+</body>
+</html>
